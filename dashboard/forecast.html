@@ -188,4 +188,10 @@ function stop() { clearInterval(timer); timer = null; $("play").textContent = "P
 $("row").onclick = e => { const b = e.target.closest("button"); if (b) { stop(); go(+b.dataset.i); } };
 $("play").onclick = () => { if (timer) return stop(); let i = Math.round(current) >= H.length - 1 ? 0 : Math.round(current) + 1; $("play").textContent = "Pause"; go(i); timer = setInterval(() => { if (i >= H.length - 1) return stop(); go(++i); }, 850); };
 show(0); paint(0);
+
+// Streamlit makes this frame taller when the window gets narrow, but never shorter again. Tell it the real height.
+addEventListener("resize", () => setTimeout(() => {
+  const height = Math.ceil(document.body.getBoundingClientRect().height);
+  if (height < innerHeight) parent.postMessage({type: "streamlit:iframe:setSize", width: innerWidth, height}, "*");
+}, 50));
 </script></body></html>

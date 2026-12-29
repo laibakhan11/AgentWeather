@@ -2,8 +2,10 @@
 
 Run locally: streamlit run dashboard/app.py
 """
+import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -52,10 +54,10 @@ def load():
     def read(name, days):
         return store.read(name, since=now - pd.Timedelta(days=days))
     columns = ["aqi", "temperature", "precipitation", "rain", "humidity", "uv_index", "wind_speed", "wind_direction"]
-    features = read("weather_features", 14).set_index("time_utc")[columns].rename(columns={"rain": "rain_probability"})
+    features = read("weather_features", 30).set_index("time_utc")[columns].rename(columns={"rain": "rain_probability"})
     raw = read("raw_observations", 3)
     station = raw[raw["source"] == "aqicn"][["time_utc", "station_aqi", "station_aqi_max"]].dropna() if len(raw) else raw
-    ledger = read("forecast_ledger", 14)
+    ledger = read("forecast_ledger", 30)
     state = {}
     if len(ledger):
         saved = ledger[ledger["metric"] == "state"]
@@ -90,7 +92,7 @@ state, analysis, ledger = data["state"], data["analysis"], data["ledger"]
 def style(figure, title, height=330, legend=False, **layout):
     figure.update_layout(title={"text": title, "font": {"size": 16, "color": INK, "weight": 600}, "x": 0.02, "y": 0.96, "yanchor": "top"}, height=height,
                          paper_bgcolor="#fff", plot_bgcolor="#fff", font={"family": "DM Sans", "size": 13, "color": SOFT},
-                         margin={"l": 54, "r": 22, "t": 88 if legend else 58, "b": 44}, showlegend=legend, hovermode="x unified",
+                         margin={"l": 54, "r": 22, "t": 88 if legend else 58, "b": 56}, showlegend=legend, hovermode="x unified",
                          legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom"}, bargap=0.35, **layout)
     figure.update_xaxes(showgrid=False, linecolor=GRID, zeroline=False)
     figure.update_yaxes(gridcolor=GRID, zeroline=False)
@@ -172,6 +174,18 @@ def forecast_page():
 
 # ---------- 2. Agent activity ----------
 
+def all_logs():
+    """Everything on this dashboard as CSV and JSON files in one zip."""
+    memory = io.BytesIO()
+    with zipfile.ZipFile(memory, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in ("scores", "ledger", "alerts", "weather_reports", "agent_decisions", "agent_calls", "drift_log", "station"):
+            archive.writestr(f"{name}.csv", data[name].to_csv(index=False))
+        archive.writestr("features_30_days.csv", data["features"].to_csv())
+        archive.writestr("analysis.json", json.dumps(analysis, indent=1))
+        archive.writestr("agent_state.json", json.dumps(state, indent=1))
+    return memory.getvalue()
+
+
 def agents_page():
     decisions, calls, alerts, reports = data["agent_decisions"], data["agent_calls"], data["alerts"], data["weather_reports"]
     st.header("Agent activity")
@@ -195,10 +209,10 @@ def agents_page():
         for _, a in alerts.iloc[::-1].head(8).iterrows():
             with st.expander(f"{local(pd.Series([a['time_utc']])).iloc[0]}, {a['headline']}"):
                 st.markdown(f"**Level:** {a['level_name']}, {a['starts']} to {a['ends']}")
-                left, middle, right = st.columns(3)
-                left.markdown("**General public**"), left.text(a["public"])
-                middle.markdown("**Sensitive groups**"), middle.text(a["sensitive"])
-                right.markdown("**Outdoor workers**"), right.text(a["outdoor_workers"])
+                for column, title, text in zip(st.columns(3), ("General public", "Sensitive groups", "Outdoor workers"),
+                                               (a["public"], a["sensitive"], a["outdoor_workers"])):
+                    column.markdown(f"**{title}**")
+                    column.text(text)
                 st.caption(f"Text written by {a['written_by']}. The danger itself was decided by a fixed rule.")
     else:
         st.write("No alerts in the last 30 days.")
@@ -230,6 +244,7 @@ def agents_page():
     with st.expander("Every decision in the last 30 days"):
         table(pd.DataFrame({"Time": local(decisions["time_utc"]), "Agent": decisions["agent"], "Decision": decisions["decision"],
                             "Status": decisions["status"], "Seconds": decisions["seconds"]}).iloc[::-1])
+    st.download_button("Download all scores and logs", all_logs(), "agentweather_logs.zip", "application/zip")
 
 
 # ---------- 3. Models ----------
