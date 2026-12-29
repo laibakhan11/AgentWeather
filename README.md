@@ -4,8 +4,6 @@ Forecasts air quality, temperature, rain, humidity, UV and wind in Lahore for th
 
 **Live dashboard:** https://agentweather-laiba.streamlit.app
 
-Final project for the 10Pearls SHINE Internship, Cohort 10, Data Science track.
-
 ## How it works
 
 ```mermaid
@@ -26,21 +24,6 @@ flowchart LR
 1. **Feature pipeline** (hourly): collects the data, fills gaps, calculates the US AQI and adds lags, averages and calendar features.
 2. **Training pipeline** (daily, and when drift is found): compares SARIMAX, Ridge, Random Forest and an LSTM with the simple baseline "same as 24 hours ago", using forward chaining. The best model for each metric is kept, and it is replaced only by a model that scores better.
 3. **Agents** (hourly, one LangGraph graph): forecast, alert, drift check and weather report. Fixed rules decide what is dangerous. The language model only writes the text, every number it writes is checked against the forecast, and a ready-made text is used if it fails.
-
-## First results
-
-Average error (RMSE) over four validation periods of 15 days, 15 October to 14 December 2026. The table on the dashboard is always up to date.
-
-| Metric | Same as yesterday | Best model | Its error | Better by |
-|---|---|---|---|---|
-| AQI | 42.25 | Ridge | 38.45 | 9% |
-| Temperature (°C) | 1.01 | Random Forest | 0.93 | 8% |
-| Rain amount (mm) | 0.092 | LSTM | 0.089 | 3% |
-| Chance of rain (0 to 1) | 0.185 | LSTM | 0.142 | 23% |
-| Humidity (%) | 6.82 | Random Forest | 6.13 | 10% |
-| UV index | 0.275 | Random Forest | 0.248 | 10% |
-| Wind speed (km/h) | 2.58 | Ridge | 2.01 | 22% |
-| Wind direction (degrees) | 74.7 | Ridge | 63.2 | 15% |
 
 ## Project structure
 
@@ -96,9 +79,9 @@ You need free accounts at Hopsworks, OpenWeather, AQICN and Groq. Open-Meteo nee
 
 Saving to Hopsworks needs Linux or macOS (see below).
 
-## Hopsworks: issues and decisions
+## Hopsworks: issues and solutions
 
-Hopsworks is used for both the Feature Store and the Model Registry. Other students in the cohort reported payment prompts and login loops, so MongoDB Atlas with MLflow on DagsHub was considered as an alternative. It was not needed, because the free plan worked for this project. These issues did come up:
+Hopsworks stores the features (Feature Store) and the trained models (Model Registry). These issues came up while building the project:
 
 | Issue | Solution |
 |---|---|
