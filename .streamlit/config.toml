@@ -1,0 +1,12 @@
+[theme]
+base = "light"
+primaryColor = "#1f6fb5"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1f6f9"
+textColor = "#17293a"
+borderColor = "#d5e0e8"
+baseRadius = "10px"
+font = "'DM Sans':https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap, sans-serif"
+
+[client]
+toolbarMode = "minimal"

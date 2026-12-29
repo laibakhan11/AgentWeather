@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentWeather forecast</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17293a;--soft:#4d6275;--line:#d5e0e8;--accent:#c8620a;--panel:rgba(255,255,255,.9)}
+*{box-sizing:border-box;margin:0}
+body{font-family:"DM Sans",system-ui,sans-serif;color:var(--ink);background:#eaf1f6;font-variant-numeric:tabular-nums}
+#sky{position:absolute;inset:0 0 auto 0;width:100%;height:500px;display:block}
+main{position:relative;max-width:1340px;margin:0 auto;padding:30px 30px 34px}
+.now{height:372px;display:flex;justify-content:space-between;gap:24px;color:#fff}
+.now h1{font-weight:500;font-size:124px;line-height:.95;letter-spacing:-6px;margin-top:4px}
+.now h2{font-size:27px;font-weight:600;margin-top:10px}.now p,.place{text-shadow:0 1px 9px rgba(12,28,58,.55)}
+.now h1,.now h2{text-shadow:0 1px 12px rgba(12,28,58,.4)}.now p{font-size:17px;margin-top:4px}.place{font-size:20px;font-weight:600}
+.panel{background:var(--panel);backdrop-filter:blur(14px);border:1px solid #fff;border-radius:18px;box-shadow:0 6px 24px rgba(30,60,90,.1)}
+.alert{width:350px;padding:17px 19px;align-self:flex-start;color:var(--ink);font-size:15.5px;line-height:1.45}
+.alert h3{font-size:17.5px;margin-bottom:5px;display:flex;gap:9px;align-items:center}
+.hours{padding:14px 10px 12px;overflow-x:auto}.track{min-width:1200px;position:relative}
+.curve{display:block;width:calc(100% - 54px);margin-left:54px;height:70px}
+.row{display:grid;grid-template-columns:54px repeat(24,1fr)}.labels{font-size:13px;color:var(--soft);position:relative}.labels span{position:absolute;left:8px}.labels span:first-child{top:55px}.labels span:last-child{top:85px}
+.row button{font:inherit;color:inherit;background:none;border:0;border-radius:11px;padding:7px 0 6px;cursor:pointer;font-size:12.5px;line-height:1.25}
+.row button:hover{background:#e9f1f7}.row button[aria-pressed=true]{background:#17293a;color:#fff}
+.row button:focus-visible,.play:focus-visible{outline:3px solid #2f7cc4;outline-offset:1px}
+.row svg{display:block;margin:4px auto 2px}.row b{display:block;font-size:17px;font-weight:600}.row em{display:block;font-style:normal;font-size:16px;font-weight:700;margin-top:8px}.row i{display:block;height:5px;border-radius:2px;margin:4px 5px 0}
+.bar-top{display:flex;justify-content:space-between;align-items:center;padding:0 8px 2px;font-size:15px}
+.play{font:inherit;font-size:14.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:6px 13px;cursor:pointer}.play:hover{background:#e9f1f7}
+.tiles{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr 1.2fr;gap:14px;margin-top:14px}
+.tile{padding:15px 18px;min-height:142px;position:relative}.tile h4{font-size:14.5px;font-weight:500;color:var(--soft)}
+.tile strong{display:block;font-size:31px;font-weight:600;letter-spacing:-.8px;margin-top:2px}.tile span{font-size:14.5px;color:var(--soft)}
+.tile svg{position:absolute;right:15px;top:32px}.tile:first-child span{display:block;max-width:112px;line-height:1.25}
+.meter{height:7px;background:#dfe8ee;border-radius:4px;margin:10px 0 8px;overflow:hidden}.meter i{display:block;height:100%;border-radius:4px;transition:width .5s}
+.words{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:14px}.words>section{padding:19px 22px;font-size:15.5px;line-height:1.55}
+.words h3{font-size:18.5px;line-height:1.3;margin-bottom:7px}.words p+p{margin-top:9px}.words dt{font-weight:600}.words dd{margin:0 0 9px;color:#2f4356}
+.words small{display:block;margin-top:10px;color:var(--soft);font-size:13.5px}
+.sample{font-size:13px;color:var(--soft);text-align:right;margin-top:12px}
+@media(max-width:900px){main{padding:18px 14px 26px}.now{height:auto;min-height:392px;flex-direction:column;justify-content:flex-start;gap:14px;padding-bottom:80px}.now h1{font-size:92px}.alert{width:100%}
+.tiles{grid-template-columns:1fr 1fr}.tile:first-child{grid-column:1/-1}.words{grid-template-columns:1fr}.tile:last-child svg{display:none}#sky{height:560px}}
+</style></head><body>
+<svg id="sky" viewBox="0 0 1400 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<main>
+<div class="now"><div><div class="place" id="place"></div><h1 id="temp"></h1><h2 id="cond"></h2><p id="range"></p></div><div class="panel alert" id="alert"></div></div>
+<div class="panel hours"><div class="track"><div class="bar-top"><b>Next 24 hours</b><button class="play" id="play">Play the day</button></div><svg class="curve" id="curve" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"></svg><div class="row" id="row"></div></div></div>
+<div class="tiles" id="tiles"></div>
+<div class="words"><section class="panel" id="report"></section><section class="panel" id="advice"></section></div>
+<div class="sample" id="sample"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const H = DATA.hours, $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+const clock = h => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+const mix = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, "0")).join("");
+
+/* Height of the sun over Lahore, in degrees. Below 0 it is night. */
+function sun(hour, day) {
+  const dec = -23.44 * Math.cos(2 * Math.PI * (day + 10) / 365) * Math.PI / 180, lat = DATA.latitude * Math.PI / 180;
+  const noon = 12 + DATA.utc_offset - DATA.longitude / 15, angle = (hour - noon) * 15 * Math.PI / 180;
+  return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(angle)) * 180 / Math.PI;
+}
+/* Colours at different sun heights: sky top, middle, bottom, haze, far city, near city, mosque, trees.
+   Sunrise is fresh and bright, sunset is deep and warm. Night and midday are the same for both. */
+const NIGHT = [-18, "#1d2a57", "#3b4a80", "#8f86a6", "#a89a9c", "#5b628c", "#434b76", "#333b66", "#26304f"];
+const DAY = [[14, "#3f8dd4", "#86c2ea", "#f3ecd4", "#efe3c4", "#90b4cc", "#6f9bb9", "#4e7fa0", "#3b7075"],
+             [24, "#2f7fca", "#69b0e6", "#dcedf5", "#ece4cd", "#8db4cf", "#6c9bbb", "#4a7d9f", "#3a7275"]];
+const MORNING = [NIGHT, [-6, "#4766a8", "#a79bc4", "#f6c9b4", "#e6c3b0", "#8f8db3", "#7079a4", "#586793", "#41577a"],
+  [0, "#5a96d8", "#f2c3c6", "#ffe7ad", "#fbdfae", "#b3a9c0", "#8c97ba", "#6c83ac", "#4c7288"], ...DAY];
+const EVENING = [NIGHT, [-6, "#26326c", "#6b4c86", "#c8736f", "#b77a78", "#66548a", "#4d4377", "#3a3565", "#292c52"],
+  [0, "#34478f", "#b25484", "#ff8a4c", "#e58d63", "#8d5a86", "#69497b", "#4c3c6d", "#33345b"],
+  [6, "#4473b9", "#d9977f", "#ffc070", "#f0b57a", "#a58294", "#7f7390", "#5e6587", "#3f5470"], ...DAY];
+function colors(height, morning) {
+  const list = morning ? MORNING : EVENING;
+  if (height <= list[0][0]) return list[0].slice(1);
+  for (let i = 1; i < list.length; i++) if (height <= list[i][0]) {
+    const a = list[i - 1], b = list[i], t = (height - a[0]) / (b[0] - a[0]);
+    return a.slice(1).map((c, k) => mix(c, b[k + 1], t));
+  }
+  return list.at(-1).slice(1);
+}
+
+/* The skyline is drawn once. Only its colours change. */
+let seed = 1;
+const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
+const dome = (x, y, r) => `M${x - r} ${y}C${x - r * 1.15} ${y - r * .9} ${x - r * .35} ${y - r * 1.25} ${x} ${y - r * 1.75}C${x + r * .35} ${y - r * 1.25} ${x + r * 1.15} ${y - r * .9} ${x + r} ${y}Z`;
+function city(y, s, low, high, a, b) {
+  seed = s; let x = -10, p = `M0 ${y - 2}H1400V${y + 90}H0Z`, w = "";
+  while (x < 1410) {
+    const W = rnd(a, b), h = rnd(low, high), k = rnd(0, 1); p += `M${x} ${y}V${y - h}h${W}V${y}Z`;
+    if (k < .25) p += `M${x + W * .2} ${y - h}v-10h${W * .3}v10Z`; else if (k < .42) p += dome(x + W / 2, y - h, W * .23);
+    for (let i = x + 9; i < x + W - 9; i += 15) for (let j = y - h + 11; j < y - 8; j += 17) if (rnd(0, 1) < .2) w += `M${i} ${j}h5v7h-5Z`;
+    x += W;
+  }
+  return [p, w];
+}
+function mosque(cx, b, s) {
+  let p = `M${cx - 150 * s} ${b}V${b - 75 * s}H${cx - 45 * s}V${b - 105 * s}H${cx + 45 * s}V${b - 75 * s}H${cx + 150 * s}V${b}Z`;
+  [[0, 42, 104], [-92, 30, 74], [92, 30, 74]].forEach(([x, r, h]) => p += dome(cx + x * s, b - h * s, r * s));
+  [-190, 190].forEach(x => { const X = cx + x * s, w = 11 * s, h = 215 * s;
+    p += `M${X - w} ${b}L${X - w * .7} ${b - h}H${X + w * .7}L${X + w} ${b}ZM${X - w * 1.3} ${b - h}h${w * 2.6}v-7h${-w * 2.6}ZM${X - w * .6} ${b - h - 7}v-20h${w * 1.2}v20Z` + dome(X, b - h - 26, w * .8); });
+  return p;
+}
+const far = city(376, 11, 18, 62, 38, 80), mid = city(412, 5, 24, 56, 48, 95), near = city(457, 21, 18, 50, 56, 120);
+seed = 9; let trees = "", stars = "";
+for (let i = 0; i < 62; i++) { const x = rnd(0, 1400), s = rnd(15, 32); trees += `<circle cx="${x}" cy="${494 - s * .5}" r="${s}"/>`; }
+for (let i = 0; i < 100; i++) stars += `<circle cx="${rnd(0, 1400)}" cy="${rnd(0, 230)}" r="${rnd(.6, 1.5)}" opacity="${rnd(.25, .9)}"/>`;
+$("sky").innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop id="s0"/><stop id="s1" offset=".5"/><stop id="s2" offset=".86"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop id="h0" stop-opacity="0"/><stop id="h1" offset="1"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#fff1c9" stop-opacity=".8"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></radialGradient>
+<linearGradient id="end" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eaf1f6" stop-opacity="0"/><stop offset="1" stop-color="#eaf1f6"/></linearGradient></defs>
+<rect width="1400" height="500" fill="url(#g)"/><g id="stars" fill="#fff">${stars}</g>
+<g id="orb"><circle r="135" fill="url(#glow)"/><circle id="disc" r="38"/></g>
+<path id="c1" d="${far[0]}"/><rect id="z1" y="200" width="1400" height="180" fill="url(#f)"/>
+<path id="c2" d="${mid[0]}"/><path class="win" d="${mid[1]}"/><rect id="z2" y="250" width="1400" height="166" fill="url(#f)"/>
+<path id="c3" d="${mosque(690, 437, 1.12)}"/><rect id="z3" y="230" width="1400" height="210" fill="url(#f)"/>
+<path id="c4" d="${near[0]}"/><path class="win" d="${near[1]}"/><rect id="z4" y="330" width="1400" height="130" fill="url(#f)"/>
+<g id="c5">${trees}<rect y="484" width="1400" height="20"/></g><g id="rain" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0"></g><rect y="425" width="1400" height="76" fill="url(#end)"/>`;
+for (let i = 0, r = ""; i < 130; i++) { const x = rnd(0, 1420), y = rnd(-10, 470); r += `<line x1="${x}" y1="${y}" x2="${x - 6}" y2="${y + 20}"/>`; if (i === 129) $("rain").innerHTML = r; }
+document.querySelectorAll(".win").forEach(w => w.setAttribute("fill", "#ffd98a"));
+
+function paint(position) {   /* position may lie between two hours, which makes the change smooth */
+  const i = Math.floor(position), t = position - i, a = H[i], b = H[Math.min(i + 1, H.length - 1)], hour = a.hour + t;
+  const height = sun(hour, a.day), c = colors(height, hour % 24 < 12), aqi = lerp(a.aqi, b.aqi, t), set = (id, k, v) => $(id).setAttribute(k, v);
+  ["s0", "s1", "s2"].forEach((id, k) => set(id, "stop-color", c[k])); ["h0", "h1"].forEach(id => set(id, "stop-color", c[3]));
+  set("c1", "fill", c[4]); set("c2", "fill", c[5]); set("c3", "fill", c[6]); set("c4", "fill", mix(c[6], c[7], .45)); set("c5", "fill", c[7]);
+  const haze = clamp((aqi - 40) / 260, .05, 1); [1, .92, .8, .5].forEach((m, k) => set("z" + (k + 1), "opacity", haze * m));
+  const night = clamp(-height / 10, 0, 1); set("stars", "opacity", night * (1 - haze * .5)); document.querySelectorAll(".win").forEach(w => w.setAttribute("opacity", night * .9));
+  const up = height > -3, x = up ? 700 + (hour - 12.1) * 62 : 700 + (((hour - 0.1 + 36) % 24) - 12) * 46;
+  const y = up ? 330 - clamp(height, -3, 45) * 7.2 : 105 + Math.abs(((hour - 0.1 + 36) % 24) - 12) * 13;
+  set("orb", "transform", `translate(${x} ${y})`); set("disc", "fill", up ? mix(hour < 12 ? "#ffe08a" : "#ff7a3c", "#fff4c8", clamp(height / 15, 0, 1)) : "#f6edcf"); set("disc", "r", up ? 40 : 30);
+  set("rain", "opacity", lerp(+(a.precipitation >= .2 || a.rain >= 60), +(b.precipitation >= .2 || b.rain >= 60), t) * .55);
+}
+
+const ICON = {
+  sun: `<circle cx="16" cy="16" r="6.5" fill="#f5a800"/>` + [...Array(8)].map((_, i) => { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a); return `<path d="M${16 + 10 * c} ${16 + 10 * s}L${16 + 13.5 * c} ${16 + 13.5 * s}" stroke="#f5a800" stroke-width="2.4" stroke-linecap="round"/>`; }).join(""),
+  moon: `<path d="M20 5a11 11 0 1 0 7 15A9.500 9.500 0 0 1 20 5Z" fill="#7d8fd1"/>`,
+  hazeSun: `<path d="M9 17a7 7 0 0 1 14 0Z" fill="#f5a800"/><path d="M16 4v3M6.500 8l2 2M25.500 8l-2 2" stroke="#f5a800" stroke-width="2.4" stroke-linecap="round"/><path d="M4 22h24M7 27h18" stroke="#b59a6c" stroke-width="2.6" stroke-linecap="round"/>`,
+  hazeMoon: `<path d="M20 3a9 9 0 1 0 6 13A8 8 0 0 1 20 3Z" fill="#7d8fd1"/><path d="M4 22h24M7 27h18" stroke="#b59a6c" stroke-width="2.6" stroke-linecap="round"/>`,
+  rain: `<path d="M9 18a5 5 0 0 1 .6-10A7 7 0 0 1 23 9.500 4.300 4.300 0 0 1 23 18Z" fill="#8fa6b8"/><path d="M11 22l-1.500 5M17 22l-1.500 5M23 22l-1.500 5" stroke="#2f7cc4" stroke-width="2.4" stroke-linecap="round"/>`};
+const wet = h => h.rain >= 60 || h.precipitation >= .2, isDay = h => sun(h.hour, h.day) > 0;
+const icon = h => ICON[wet(h) ? "rain" : isDay(h) ? (h.aqi > 150 ? "hazeSun" : "sun") : (h.aqi > 150 ? "hazeMoon" : "moon")];
+const BANDS = [[50, "Good", "#3fa873"], [100, "Moderate", "#e3b91f"], [150, "Unhealthy for sensitive groups", "#ee8f35"], [200, "Unhealthy", "#dc4f41"], [300, "Very unhealthy", "#8f4aa3"], [501, "Hazardous", "#7a2338"]];
+const band = v => BANDS.find(b => v <= b[0]) || BANDS.at(-1);
+const condition = h => wet(h) ? "Rain likely" : h.aqi > 150 ? `${band(h.aqi)[1]} smog` : h.aqi > 100 ? (isDay(h) ? "Sunny with haze" : "Clear with haze") : isDay(h) ? "Clear and sunny" : "Clear night";
+const FROM = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+const uvWord = v => v < 3 ? "Low" : v < 6 ? "Moderate" : v < 8 ? "High" : v < 11 ? "Very high" : "Extreme";
+const wetWord = v => v > 85 ? "Damp, fog possible" : v > 60 ? "Humid" : v >= 30 ? "Comfortable" : "Dry";
+
+function gauge(v) {
+  const P = x => { const a = Math.PI * (1 - Math.min(x, 500) / 500); return [70 + 56 * Math.cos(a), 70 - 56 * Math.sin(a)]; }; let low = 0, o = "";
+  for (const [high, , c] of BANDS) { const A = P(low + 3), B = P(Math.min(high, 500) - 3); o += `<path d="M${A}A56 56 0 0 1 ${B}" stroke="${c}" stroke-width="10" fill="none"/>`; low = high; }
+  const [x, y] = P(v); return `<svg width="140" height="82" viewBox="0 0 140 82" aria-hidden="true">${o}<circle cx="${x}" cy="${y}" r="8.5" fill="#fff" stroke="#17293a" stroke-width="3.500"/></svg>`;
+}
+const compass = a => `<svg width="70" height="70" viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="31" fill="none" stroke="#c3d1dc" stroke-width="1.500"/><text x="35" y="14" font-size="11" fill="#4d6275" text-anchor="middle">N</text><g transform="rotate(${a + 180} 35 35)"><path d="M35 14l7 13h-14Z" fill="#c8620a"/><rect x="33.500" y="26" width="3" height="27" rx="1.500" fill="#c8620a"/></g></svg>`;
+const meter = (p, c) => `<div class="meter"><i style="width:${clamp(p, 0, 100)}%;background:${c}"></i></div>`;
+
+const temps = H.map(h => h.temperature), cold = temps.indexOf(Math.min(...temps)), warm = temps.indexOf(Math.max(...temps));
+const Y = v => 58 - (v - temps[cold]) / Math.max(temps[warm] - temps[cold], 1) * 44, wide = 1200 / H.length, pts = temps.map((v, i) => [(i + .5) * wide, Y(v)]);
+const line = pts.slice(1).reduce((p, [x, y], i) => { const [a, b] = pts[i], m = (a + x) / 2; return p + `C${m} ${b} ${m} ${y} ${x} ${y}`; }, `M${pts[0]}`);
+$("curve").innerHTML = `<path d="${line}" fill="none" stroke="#c8620a" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle id="dot" r="6" fill="#fff" stroke="#c8620a" stroke-width="3"/>`;
+$("row").style.gridTemplateColumns = `54px repeat(${H.length}, 1fr)`;
+$("row").innerHTML = `<div class="labels"><span>°C</span><span>AQI</span></div>` + H.map((h, i) => `<button data-i="${i}">${clock(h.hour)}<svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true">${icon(h)}</svg><b>${Math.round(h.temperature)}°</b><em>${Math.round(h.aqi)}</em><i style="background:${band(h.aqi)[2]}"></i></button>`).join("");
+const A = DATA.alerts || [];
+$("alert").innerHTML = A.length ? `<h3><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 23 21.500H1Z" fill="#c8620a"/><path d="M12 9v6M12 17.500v1.500" stroke="#fff" stroke-width="2.400"/></svg>${esc(A[0].level)}: ${esc(A[0].name.toLowerCase())}</h3>${esc(A[0].facts)}${A.length > 1 ? `<br><b>Also active:</b> ${A.slice(1).map(a => esc(a.name.toLowerCase())).join(", ")}` : ""}` : `<h3>No active alerts</h3>Nothing in the next 24 hours crosses a danger limit.`;
+$("report").innerHTML = `<h3>${esc(DATA.report.headline)}</h3>${DATA.report.body.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join("")}<small>${esc(DATA.report.by)}</small>`;
+$("advice").innerHTML = A.length ? `<h3>What to do</h3><dl><dt>Everyone</dt><dd>${esc(A[0].public)}</dd><dt>Sensitive groups</dt><dd>${esc(A[0].sensitive)}</dd><dt>Outdoor workers</dt><dd>${esc(A[0].outdoor_workers)}</dd></dl>` : `<h3>What to do</h3><p>No special steps are needed today.</p>`;
+$("sample").textContent = DATA.note || "";
+
+let current = 0, frame, timer;
+function show(i) {
+  const h = H[i]; $("place").textContent = `${DATA.place}, ${h.weekday} ${clock(h.hour)}`; $("temp").textContent = Math.round(h.temperature) + "°"; $("cond").textContent = condition(h);
+  $("range").textContent = `Coldest ${Math.round(temps[cold])}° at ${clock(H[cold].hour)}, warmest ${Math.round(temps[warm])}° at ${clock(H[warm].hour)}`;
+  $("tiles").innerHTML = `<div class="panel tile"><h4>Air quality index</h4><strong>${Math.round(h.aqi)}</strong><span>${band(h.aqi)[1]}</span>${gauge(h.aqi)}</div>
+<div class="panel tile"><h4>Chance of rain</h4><strong>${Math.round(h.rain)}%</strong>${meter(h.rain, "#2f7cc4")}<span>${h.precipitation < .05 ? "0" : h.precipitation.toFixed(1)} mm expected</span></div>
+<div class="panel tile"><h4>Humidity</h4><strong>${Math.round(h.humidity)}%</strong>${meter(h.humidity, "#2f7cc4")}<span>${wetWord(h.humidity)}</span></div>
+<div class="panel tile"><h4>UV index</h4><strong>${Math.round(h.uv_index)}</strong>${meter(h.uv_index / 11 * 100, "#f5a800")}<span>${uvWord(h.uv_index)}</span></div>
+<div class="panel tile"><h4>Wind</h4><strong>${Math.round(h.wind_speed)} km/h</strong><span>From the ${FROM[Math.round(h.wind_direction / 45) % 8]}</span>${compass(h.wind_direction)}</div>`;
+  document.querySelectorAll("#row button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  $("dot").setAttribute("cx", pts[i][0]); $("dot").setAttribute("cy", pts[i][1]);
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function go(i) {
+  cancelAnimationFrame(frame); show(i); const from = current, start = performance.now(), time = still ? 0 : clamp(Math.abs(i - from) * 260, 500, 1500);
+  if (!time) { current = i; return paint(i); }
+  const step = now => { const t = clamp((now - start) / time, 0, 1), e = t * t * (3 - 2 * t); current = lerp(from, i, e); paint(Math.min(current, H.length - 1)); if (t < 1) frame = requestAnimationFrame(step); };
+  frame = requestAnimationFrame(step);
+}
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play the day"; }
+$("row").onclick = e => { const b = e.target.closest("button"); if (b) { stop(); go(+b.dataset.i); } };
+$("play").onclick = () => { if (timer) return stop(); let i = Math.round(current) >= H.length - 1 ? 0 : Math.round(current) + 1; $("play").textContent = "Pause"; go(i); timer = setInterval(() => { if (i >= H.length - 1) return stop(); go(++i); }, 850); };
+show(0); paint(0);
+</script></body></html>
