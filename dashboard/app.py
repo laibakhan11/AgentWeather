@@ -33,7 +33,7 @@ st.html("""<style>
 [role=tab]{padding-bottom:10px} [role=tab] p{font-size:16.5px;font-weight:500} [role=tab][aria-selected=true] p{font-weight:700}
 .st-key-agents,.st-key-models,.st-key-data,.st-key-drift,.st-key-detail{max-width:1340px;margin:0 auto;padding:22px 30px 0}
 .stPlotlyChart,[class*=st-key-card],[data-testid=stExpander] details,[data-testid=stMetric]{background:#fff;border-radius:14px;overflow:hidden}
-h2{font-size:27px!important;letter-spacing:-.5px;padding-bottom:0!important} h3{font-size:19px!important;padding-bottom:0!important}
+h2{font-size:27px!important;letter-spacing:-.5px;padding-bottom:0!important} h3{font-size:19px!important;padding-bottom:6px!important}
 @media(max-width:700px){.st-key-agents,.st-key-models,.st-key-data,.st-key-drift,.st-key-detail{padding:16px 12px 0}}
 </style>""")
 
@@ -194,6 +194,7 @@ def agents_page():
         return
     latest = decisions[decisions["time_utc"] == decisions["time_utc"].max()]
     st.write(f"Latest run: {local(latest['time_utc']).iloc[0]}, Lahore time")
+    st.subheader("What each agent did")
     columns = st.columns(4)
     for column, name in zip(columns, ["Forecast", "Alert", "Drift", "Weather report"]):
         with column.container(border=True, height=210, key=f"card_{name.split()[0]}"):
@@ -250,6 +251,7 @@ def models_page():
         return
     st.write("Four models compete for each metric. The one with the smallest average error over four periods becomes the champion, "
              "and a new model replaces it only by scoring better.")
+    st.subheader("Current champions")
     rows = [{"Metric": NAMES[m], "Champion": FAMILIES[c["family"]], "Version": c["version"], "Its error (RMSE)": c["validation_rmse"],
              "Same as yesterday": c["baseline_rmse"], "Better by": 100 * (1 - c["validation_rmse"] / c["baseline_rmse"]),
              "Trained until": c["trained_until"]} for m, c in champions.items()]
@@ -306,6 +308,7 @@ def data_page():
     with st.container(border=True, key="card_findings"):
         st.subheader("What we found")
         st.markdown("\n".join(f"- {line}" for line in eda["findings"]))
+    st.subheader("One measurement in detail")
     metric = st.selectbox("Metric", list(eda["summary"]), format_func=NAMES.get, key="eda_metric")
     left, right = st.columns(2)
     with left:
@@ -328,6 +331,7 @@ def data_page():
         s = eda["summary"][metric]
         labels = {"mean": "Average", "median": "Middle value", "std": "Typical spread", "min": "Lowest", "p95": "Higher only 5% of the time",
                   "max": "Highest", "missing_percent": "Missing (%)", "same_as_yesterday": "Link with the same hour yesterday"}
+        st.subheader("Key facts")
         table(pd.DataFrame({"Fact": labels.values(), "Value": [s[k] for k in labels]}), Value=st.column_config.NumberColumn(format="%.2f"))
 
     st.subheader("Air quality in detail")
@@ -337,7 +341,7 @@ def data_page():
         for (band, values), color in zip(eda["aqi_bands"].items(), ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#1b64be", "#0e3d7e"]):
             figure.add_bar(x=MONTHS, y=values, name=band, marker={"color": color, "line": {"color": "#fff", "width": 1.5}})
         figure.update_yaxes(range=[0, 100], ticksuffix="%")
-        show(style(figure, "How often each AQI level occurs", 420, legend=True, barmode="stack").update_layout(margin={"t": 130}), "bands")
+        show(style(figure, "How often each AQI level occurs", 420, legend=True, barmode="stack").update_layout(margin={"t": 58, "b": 150}, legend={"y": -0.12, "yanchor": "top"}), "bands")
     with right:
         rain = eda["rain_effect"]
         figure = go.Figure(go.Scatter(x=list(range(-24, 49)), y=rain["aqi"], line={"color": BLUE, "width": 3}))
