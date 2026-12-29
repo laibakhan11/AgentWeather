@@ -1,0 +1,42 @@
+name: Training pipeline
+
+on:
+  schedule:
+    - cron: "40 21 * * *" # every day at 2:40 am in Lahore
+  workflow_dispatch: # the "Run workflow" button, also pressed by the Drift Agent
+    inputs:
+      reason:
+        description: "Why is this training run needed?"
+        required: false
+        default: "manual"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: training-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HOPSWORKS_HOST: eu-west.cloud.hopsworks.ai
+      HOPSWORKS_PROJECT: internshipProject
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Explore the data (EDA)
+        run: python source/eda.py
+      - name: Train, compare and save the best models
+        run: python source/train.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eda-charts
+          path: reports/figures

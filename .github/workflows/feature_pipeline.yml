@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  actions: write # the Drift Agent starts the training pipeline
+  issues: write # and tells the team through a GitHub issue
 
 concurrency: # never let two runs write at the same time
   group: feature-pipeline
@@ -36,3 +38,12 @@ jobs:
           AQICN_TOKEN: ${{ secrets.AQICN_TOKEN }}
           START: ${{ inputs.start }}
         run: python source/pipeline.py ${START:+--start "$START"}
+      - name: Run the four agents
+        if: ${{ !inputs.start }} # not needed when loading history
+        env:
+          HOPSWORKS_HOST: eu-west.cloud.hopsworks.ai
+          HOPSWORKS_PROJECT: internshipProject
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python source/agents.py
