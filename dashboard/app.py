@@ -146,7 +146,7 @@ def forecast_page():
         note = (f"Real AQI stations in Lahore at {hour_name(s['time_utc'].tz_convert(LAHORE))}: middle value {s['station_aqi']:.0f}, "
                 f"worst area {s['station_aqi_max']:.0f} (AQICN). Forecasts use Open-Meteo data.")
     content = {"place": "Lahore", "latitude": LATITUDE, "longitude": LONGITUDE, "utc_offset": 5, "note": note, "report": report,
-               "alerts": [{"level": a["level_name"], "facts": f"{a['starts']} to {a['ends']}, reaching {a['peak']:g} {a['unit']}.",
+               "alerts": [{"level": a["level_name"], "facts": f"{a['starts']} to {a['ends']}, " + (f"AQI up to {a['peak']:.0f}." if a["unit"] == "AQI" else f"reaching {a['peak']:g} {a['unit']}."),
                            **{k: a[k] for k in ("name", "headline", "public", "sensitive", "outdoor_workers")}} for a in alerts],
                "hours": [{"hour": t.hour, "day": int(t.dayofyear), "weekday": f"{t:%A}", "rain": row["rain_probability"] * 100,
                           **{k: row[k] for k in ("aqi", "temperature", "precipitation", "humidity", "uv_index", "wind_speed", "wind_direction")}}
