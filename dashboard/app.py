@@ -187,7 +187,7 @@ def all_logs():
 
 
 def agents_page():
-    decisions, calls, alerts, reports = data["agent_decisions"], data["agent_calls"], data["alerts"], data["weather_reports"]
+    decisions, calls, alerts = data["agent_decisions"], data["agent_calls"], data["alerts"]
     st.header("Agent activity")
     if not len(decisions):
         st.info("The agents have not run yet. Run the Feature pipeline in GitHub Actions.")
@@ -231,16 +231,9 @@ def agents_page():
                                 "Reason": bad["problem"], "Seconds": bad["latency_seconds"]}).iloc[::-1])
         else:
             st.write("No failed calls.")
-        with st.expander("Every call, with prompt and answer"):
-            table(pd.DataFrame({"Time": local(calls["time_utc"]), "Agent": calls["agent"], "Model": calls["model"], "Result": calls["status"],
-                                "Seconds": calls["latency_seconds"], "Prompt": calls["prompt"], "Answer": calls["response"]}).iloc[::-1])
     else:
         st.write("No calls yet.")
 
-    with st.expander("Earlier weather reports"):
-        for _, r in reports.iloc[::-1].head(10).iterrows():
-            st.markdown(f"**{local(pd.Series([r['time_utc']])).iloc[0]}**")
-            st.text(f"{r['headline']}\n\n{r['body']}")
     with st.expander("Every decision in the last 30 days"):
         table(pd.DataFrame({"Time": local(decisions["time_utc"]), "Agent": decisions["agent"], "Decision": decisions["decision"],
                             "Status": decisions["status"], "Seconds": decisions["seconds"]}).iloc[::-1])
