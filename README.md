@@ -87,7 +87,6 @@ Hopsworks stores the features (Feature Store) and the trained models (Model Regi
 |---|---|
 | The newest client (5.3) gave a warning that it may not match the server (5.2) | The client is pinned to version 5.2 |
 | Writing directly to Delta tables needs a package that is not available for Windows | All writing runs on GitHub Actions, which uses Linux. On Windows, `--preview` saves a CSV instead |
-| The free plan allows one project | All tables and models share that project |
 
 ## Data sources
 
