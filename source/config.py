@@ -9,7 +9,7 @@ load_dotenv(ROOT / ".env")  # on GitHub there is no .env, the keys come from Sec
 
 # City
 LATITUDE, LONGITUDE = 31.5204, 74.3587             # Lahore
-CITY_BOX = "31.25,74.05,31.75,74.65"               # area searched for AQICN stations
+CITY_BOX = "31.25,74.05,31.75,74.57"               # area searched for AQICN stations, ends at the Wagha border
 
 # Data collection
 HISTORY_START = "2023-01-01"

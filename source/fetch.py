@@ -112,7 +112,7 @@ def openweather_now(start, end):
 # ---------- AQICN: real stations, used only for comparison ----------
 
 def aqicn(start, end):
-    """Median AQI of the Lahore stations. The median is not thrown off by one extreme station."""
+    """AQI of the Lahore stations: the median for the whole city, and the highest for the worst area."""
     token = secret("AQICN_TOKEN")
     if not token:
         raise SourceError("token is missing")
@@ -128,7 +128,8 @@ def aqicn(start, end):
         raise SourceError(f"only {len(fresh)} stations have a recent reading")
     hour = fresh["time"].dt.round("h").mode().iloc[0]  # the hour most stations report
     fresh = fresh[fresh["time"].dt.round("h") == hour]
-    return pd.DataFrame({"station_aqi": [float(fresh["aqi"].median())]}, index=[hour])
+    return pd.DataFrame({"station_aqi": [float(fresh["aqi"].median())],
+                         "station_aqi_max": [float(fresh["aqi"].max())]}, index=[hour])
 
 
 # Order matters: for a missing value we take the first source in this list that has it.
@@ -170,4 +171,4 @@ def fetch_all(start, end):
     if not tables:
         raise SystemExit("Every source failed, nothing was saved.")
     raw = pd.concat(tables, ignore_index=True)
-    return raw.reindex(columns=["time_utc", "source"] + COLUMNS + ["station_aqi"]), failed
+    return raw.reindex(columns=["time_utc", "source"] + COLUMNS + ["station_aqi", "station_aqi_max"]), failed

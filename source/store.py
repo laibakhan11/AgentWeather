@@ -3,13 +3,12 @@ import pandas as pd
 
 from config import secret
 
-# table name: (primary key, description)
+# table name: (version, primary key, description). A new column needs a new version.
 TABLES = {
-    "raw_observations": (["unix_time", "source"], "Untouched hourly readings from each API"),
-    "weather_features": (["unix_time"], "Combined and cleaned hourly data with the extra feature columns"),
-    "weather_targets": (["unix_time"], "The real values 24 hours after each feature row"),
+    "raw_observations": (2, ["unix_time", "source"], "Untouched hourly readings from each API"),
+    "weather_features": (1, ["unix_time"], "Combined and cleaned hourly data with the extra feature columns"),
+    "weather_targets": (1, ["unix_time"], "The real values 24 hours after each feature row"),
 }
-VERSION = 1
 
 
 class FeatureStore:
@@ -21,19 +20,19 @@ class FeatureStore:
 
     def save(self, name, table):
         """Add new rows. A row with the same primary key is replaced, so there are never duplicates."""
-        key, description = TABLES[name]
+        version, key, description = TABLES[name]
         table = table.copy()
         table["time_utc"] = pd.to_datetime(table["time_utc"], utc=True)
         table.insert(0, "unix_time", (table["time_utc"] - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1))
         group = self.fs.get_or_create_feature_group(
-            name=name, version=VERSION, description=description, primary_key=key, event_time="time_utc",
+            name=name, version=version, description=description, primary_key=key, event_time="time_utc",
             online_enabled=False, time_travel_format="DELTA", statistics_config=False)
         group.insert(table, wait=True)
         print(f"  saved {len(table)} rows to {name}")
 
     def read(self, name, since=None):
         """Read a table, oldest row first."""
-        group = self.fs.get_feature_group(name, version=VERSION)
+        group = self.fs.get_feature_group(name, version=TABLES[name][0])
         query = group.select_all()
         if since is not None:
             query = query.filter(group.unix_time >= int(pd.Timestamp(since).timestamp()))
