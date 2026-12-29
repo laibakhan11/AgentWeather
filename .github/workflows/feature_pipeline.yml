@@ -1,0 +1,38 @@
+name: Feature pipeline
+
+on:
+  schedule:
+    - cron: "17 * * * *" # every hour, at minute 17 (GitHub is busiest at minute 0)
+  workflow_dispatch: # the "Run workflow" button
+    inputs:
+      start:
+        description: "Only for loading history: first day, for example 2023-01-01"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency: # never let two runs write at the same time
+  group: feature-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Collect, clean and save
+        env:
+          HOPSWORKS_HOST: eu-west.cloud.hopsworks.ai
+          HOPSWORKS_PROJECT: internshipProject
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+          AQICN_TOKEN: ${{ secrets.AQICN_TOKEN }}
+          START: ${{ inputs.start }}
+        run: python source/pipeline.py ${START:+--start "$START"}
