@@ -90,6 +90,14 @@ Hopsworks stores the features (Feature Store) and the trained models (Model Regi
 | The newest client (5.3) gave a warning that it may not match the server (5.2) | The client is pinned to version 5.2 |
 | Writing directly to Delta tables needs a package that is not available for Windows | All writing runs on GitHub Actions, which uses Linux. On Windows, `--preview` saves a CSV instead |
 
+## Automation: issue and solution
+
+| Issue | Solution |
+|---|---|
+| GitHub's own timer skipped most of the hourly runs (2 instead of about 16 in the first night), so the dashboard and alerts were hours out of date | A free cron job on [cron-job.org](https://cron-job.org) starts the feature pipeline every hour through the GitHub API. GitHub's timer stays on as a backup |
+
+No data was lost, because every run collects the last 3 days again. Two runs in the same hour do not create duplicates, because a row with the same key is replaced. The cron job uses a GitHub token that can only control Actions in this repository.
+
 ## Data sources
 
 - [Open-Meteo](https://open-meteo.com): weather, pollutants (CAMS) and UV. Main source for both history and live data, so the models see the same kind of data in training and in use.
