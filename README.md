@@ -4,6 +4,8 @@ Forecasts air quality, temperature, rain, humidity, UV and wind in Lahore for th
 
 **Live dashboard:** https://agentweather-laiba.streamlit.app
 
+**Project report:** [AgentWeather_Report.pdf](reports/AgentWeather_Report.pdf)
+
 ## How it works
 
 ```mermaid
